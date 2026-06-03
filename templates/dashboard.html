@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sailing Weather Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body data-level="unknown">
+    <main class="shell">
+      <header class="topbar">
+        <div class="title">
+          <p class="label">Uploaded station data</p>
+          <h1>Sailing Weather</h1>
+        </div>
+        <div class="status-line">
+          <span id="source">Source: --</span>
+          <span id="updated">Updated: --</span>
+          <form method="post" action="{{ url_for('logout') }}">
+            <button class="link-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </header>
+
+      <section class="dashboard">
+        <div class="summary">
+          <p class="label">Sailing recommendation</p>
+          <h2 id="sailing-status">Waiting for data</h2>
+          <p id="sailing-reasons">Waiting for uploaded station readings...</p>
+        </div>
+
+        <div class="metrics">
+          <article><span>Wind</span><strong id="wind">-- mph</strong></article>
+          <article><span>Direction</span><strong id="direction-label">--</strong></article>
+          <article><span>Temperature</span><strong id="temp">-- F</strong></article>
+          <article><span>Humidity</span><strong id="humidity">--%</strong></article>
+          <article><span>Rain Total</span><strong id="rain">-- in</strong></article>
+          <article><span>Rain Rate</span><strong id="rain-rate">-- in/hr</strong></article>
+        </div>
+      </section>
+
+      <section class="history panel">
+        <div class="history-head">
+          <div>
+            <h2>Uploaded History</h2>
+            <p id="history-caption">Showing the last hour of uploaded readings.</p>
+          </div>
+          <div class="range-control" aria-label="Chart time range">
+            <button type="button" data-range="600" aria-pressed="false">10 min</button>
+            <button type="button" data-range="1800" aria-pressed="false">30 min</button>
+            <button type="button" data-range="3600" aria-pressed="true">1 hr</button>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="chart-card">
+            <div class="chart-title"><strong>Temperature</strong><span>F</span></div>
+            <canvas id="temp-chart" width="420" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><strong>Wind Speed</strong><span>mph</span></div>
+            <canvas id="wind-chart" width="420" height="220"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><strong>Rain Total</strong><span>in</span></div>
+            <canvas id="rain-chart" width="420" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="details panel">
+        <h2>Upload Status</h2>
+        <p id="missing">Checking uploaded fields...</p>
+        <p>Wind direction raw value: <strong id="direction">--</strong></p>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  </body>
+</html>

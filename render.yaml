@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: sailing-weather-dashboard
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: UPLOAD_API_KEY
+        sync: false
+      - key: DATABASE_PATH
+        value: /var/data/weather.db
+    disk:
+      name: weather-data
+      mountPath: /var/data
+      sizeGB: 1
