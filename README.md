@@ -70,3 +70,30 @@ Body example:
 ```
 
 The dashboard will calculate display values and sailing status from the uploaded data.
+
+## Upload From the Local Station
+
+After the hosted dashboard is deployed, run the uploader from a machine that can reach the local App Lab site:
+
+```bash
+export LOCAL_STATION_URL="http://127.0.0.1:7000/weather"
+export ONLINE_UPLOAD_URL="https://your-hosted-site.onrender.com/api/upload"
+export UPLOAD_API_KEY="same-upload-key-from-host"
+python3 station_uploader.py
+```
+
+The uploader does not change the App Lab app. It reads the existing local `/weather` endpoint and forwards those readings to the hosted `/api/upload` endpoint.
+
+## Render Notes
+
+The included `render.yaml` is set up for a quick Render deployment.
+
+The free setup uses SQLite on Render's normal filesystem. That is fine for a project demo, but Render's filesystem is ephemeral, so uploaded history may reset after deploys or restarts.
+
+If you later want hosted history to survive restarts, upgrade the service and attach a persistent disk. Then set:
+
+```text
+DATABASE_PATH=/var/data/weather.db
+```
+
+with the disk mounted at `/var/data`.

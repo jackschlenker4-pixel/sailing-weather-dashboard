@@ -262,6 +262,11 @@ def dashboard():
     return render_template("dashboard.html")
 
 
+@app.get("/health")
+def health():
+    return jsonify({"ok": True})
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None

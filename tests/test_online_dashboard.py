@@ -28,6 +28,12 @@ class OnlineDashboardTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 401)
 
+    def test_health_does_not_require_login(self):
+        response = self.client.get("/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.data)["ok"], True)
+
     def test_upload_and_read_after_login(self):
         upload_response = self.client.post(
             "/api/upload",
