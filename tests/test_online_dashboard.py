@@ -93,7 +93,8 @@ class OnlineDashboardTests(unittest.TestCase):
         planning = json.loads(response.data)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(planning["location"], "Sandy Hook, NJ")
+        self.assertEqual(planning["location"], "Bay Head, NJ")
+        self.assertEqual(planning["tide_location"], "Sandy Hook, NJ")
         self.assertEqual(planning["forecast"]["daily_high_f"], 76)
         self.assertEqual(planning["sun"]["sunset"], "8:21 PM")
         self.assertEqual(planning["tides"][0]["type"], "High")

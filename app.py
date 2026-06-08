@@ -15,9 +15,10 @@ DATABASE_PATH = Path(os.getenv("DATABASE_PATH", "weather.db"))
 HISTORY_LIMIT = int(os.getenv("HISTORY_LIMIT", "21600"))
 PLANNING_CACHE_SECONDS = 30 * 60
 
-LOCATION_NAME = os.getenv("LOCATION_NAME", "Sandy Hook, NJ")
-LOCATION_LATITUDE = float(os.getenv("LOCATION_LATITUDE", "40.467"))
-LOCATION_LONGITUDE = float(os.getenv("LOCATION_LONGITUDE", "-74.009"))
+FORECAST_LOCATION_NAME = os.getenv("FORECAST_LOCATION_NAME", "Bay Head, NJ")
+FORECAST_LATITUDE = float(os.getenv("FORECAST_LATITUDE", "40.0718"))
+FORECAST_LONGITUDE = float(os.getenv("FORECAST_LONGITUDE", "-74.0479"))
+TIDE_LOCATION_NAME = os.getenv("TIDE_LOCATION_NAME", "Sandy Hook, NJ")
 NOAA_TIDE_STATION = os.getenv("NOAA_TIDE_STATION", "8531680")
 TIMEZONE_NAME = os.getenv("TIMEZONE_NAME", "America/New_York")
 
@@ -276,7 +277,8 @@ def planning_payload():
         "source": "external",
         "label": "Forecast and planning info",
         "note": "This section uses outside planning data. It is separate from live uploaded station readings.",
-        "location": LOCATION_NAME,
+        "location": FORECAST_LOCATION_NAME,
+        "tide_location": TIDE_LOCATION_NAME,
         "updated_at": now,
         "forecast": {},
         "sun": {},
@@ -313,8 +315,8 @@ def planning_payload():
 def fetch_forecast():
     params = urlencode(
         {
-            "latitude": LOCATION_LATITUDE,
-            "longitude": LOCATION_LONGITUDE,
+            "latitude": FORECAST_LATITUDE,
+            "longitude": FORECAST_LONGITUDE,
             "daily": "temperature_2m_max,precipitation_probability_max",
             "temperature_unit": "fahrenheit",
             "timezone": TIMEZONE_NAME,
@@ -337,8 +339,8 @@ def fetch_forecast():
 def fetch_sun_times():
     params = urlencode(
         {
-            "latitude": LOCATION_LATITUDE,
-            "longitude": LOCATION_LONGITUDE,
+            "latitude": FORECAST_LATITUDE,
+            "longitude": FORECAST_LONGITUDE,
             "daily": "sunrise,sunset",
             "timezone": TIMEZONE_NAME,
             "forecast_days": 1,

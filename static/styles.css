@@ -310,6 +310,10 @@ canvas {
   list-style: none;
 }
 
+.tide-location {
+  margin-bottom: 12px;
+}
+
 .tide-list li {
   border-left: 3px solid #0f5f7a;
   padding-left: 10px;

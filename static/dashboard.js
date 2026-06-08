@@ -133,6 +133,7 @@ function updatePlanning(planning) {
   document.getElementById("planning-note").textContent =
     planning.note ?? "This section is separate from uploaded Arduino sensor readings.";
   document.getElementById("planning-location").textContent = planning.location ?? "--";
+  document.getElementById("tide-location").textContent = planning.tide_location ?? "--";
 
   document.getElementById("forecast-high").textContent = formatWhole(
     planning.forecast?.daily_high_f,
