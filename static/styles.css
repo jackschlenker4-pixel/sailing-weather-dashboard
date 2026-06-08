@@ -120,7 +120,8 @@ body[data-level="unknown"] .summary h2 { color: #58717b; }
 }
 
 .details,
-.history {
+.history,
+.planning {
   margin-top: 18px;
 }
 
@@ -223,6 +224,102 @@ canvas {
   height: 170px;
 }
 
+.planning {
+  border-color: #ccd8d9;
+  background: #fbfcfc;
+}
+
+.planning-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.planning-badge {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  border: 1px solid #cbdadd;
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: #40545c;
+  background: #eef4f5;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.planning-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px;
+}
+
+.planning-card {
+  min-height: 154px;
+  border: 1px solid #dce5e8;
+  border-radius: 8px;
+  padding: 16px;
+  background: #ffffff;
+}
+
+.planning-card h3 {
+  margin: 0 0 12px;
+  color: #172126;
+  font-size: 0.98rem;
+}
+
+.sun-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sun-grid .wide {
+  grid-column: 1 / -1;
+}
+
+.sun-grid span,
+.tide-list span {
+  display: block;
+  color: #5a7078;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.sun-grid strong,
+.tide-list strong {
+  display: block;
+  margin-top: 4px;
+  color: #172126;
+  font-size: 1.12rem;
+}
+
+.tide-card {
+  grid-column: span 1;
+}
+
+.tide-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tide-list li {
+  border-left: 3px solid #0f5f7a;
+  padding-left: 10px;
+}
+
+#planning-error {
+  color: #9a6500;
+  font-weight: 700;
+}
+
 .login-page {
   display: grid;
   place-items: center;
@@ -265,13 +362,15 @@ canvas {
 
 @media (max-width: 900px) {
   .topbar,
-  .history-head {
+  .history-head,
+  .planning-head {
     align-items: flex-start;
     flex-direction: column;
   }
 
   .dashboard,
-  .charts {
+  .charts,
+  .planning-grid {
     grid-template-columns: 1fr;
   }
 }

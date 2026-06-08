@@ -46,6 +46,17 @@ async function refresh() {
   updateCharts(latestHistory);
 }
 
+async function refreshPlanning() {
+  try {
+    const planningResponse = await fetch("/api/planning");
+    const planning = await planningResponse.json();
+    updatePlanning(planning);
+  } catch (error) {
+    document.getElementById("planning-error").textContent =
+      "Planning data is unavailable right now. Uploaded station readings are still separate.";
+  }
+}
+
 function updateCharts(history) {
   const now = Date.now() / 1000;
   const visibleHistory = history.filter((reading) => {
@@ -118,8 +129,52 @@ function drawChart(canvasId, readings, field, color) {
   ctx.stroke();
 }
 
+function updatePlanning(planning) {
+  document.getElementById("planning-note").textContent =
+    planning.note ?? "This section is separate from uploaded Arduino sensor readings.";
+  document.getElementById("planning-location").textContent = planning.location ?? "--";
+
+  document.getElementById("forecast-high").textContent = formatWhole(
+    planning.forecast?.daily_high_f,
+    " F"
+  );
+  document.getElementById("forecast-rain").textContent = formatWhole(
+    planning.forecast?.rain_chance_percent,
+    "%"
+  );
+  document.getElementById("forecast-source").textContent =
+    planning.forecast?.source ?? "--";
+
+  document.getElementById("sunrise").textContent = planning.sun?.sunrise ?? "--";
+  document.getElementById("sunset").textContent = planning.sun?.sunset ?? "--";
+  document.getElementById("civil-twilight").textContent =
+    planning.sun?.civil_twilight_end ?? "--";
+  document.getElementById("planning-updated").textContent =
+    "Planning data updated: " + formatTimestamp(planning.updated_at);
+  document.getElementById("planning-error").textContent = planning.error ? planning.error : "";
+
+  const tideList = document.getElementById("tide-list");
+  const tides = planning.tides ?? [];
+
+  if (tides.length === 0) {
+    tideList.innerHTML = "<li><span>Status</span><strong>No tide data yet</strong></li>";
+    return;
+  }
+
+  tideList.innerHTML = tides.map((tide) => {
+    const height = tide.height_ft === null || tide.height_ft === undefined
+      ? "-- ft"
+      : Number(tide.height_ft).toFixed(2) + " ft";
+    return "<li><span>" + tide.time + "</span><strong>" + tide.type + " " + height + "</strong></li>";
+  }).join("");
+}
+
 function format(value, suffix) {
   return value === null || value === undefined ? "--" + suffix : value.toFixed(2) + suffix;
+}
+
+function formatWhole(value, suffix) {
+  return value === null || value === undefined ? "--" + suffix : Number(value).toFixed(0) + suffix;
 }
 
 function formatAge(value) {
@@ -139,5 +194,18 @@ function formatMissing(missing) {
   return "Waiting on: " + missing.join(", ") + ".";
 }
 
+function formatTimestamp(value) {
+  if (!value) {
+    return "--";
+  }
+
+  return new Date(value * 1000).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit"
+  });
+}
+
 refresh();
+refreshPlanning();
 setInterval(refresh, 5000);
+setInterval(refreshPlanning, 10 * 60 * 1000);

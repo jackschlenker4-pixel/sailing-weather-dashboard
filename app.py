@@ -2,14 +2,25 @@ import json
 import os
 import sqlite3
 import time
+from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", "weather.db"))
 HISTORY_LIMIT = int(os.getenv("HISTORY_LIMIT", "21600"))
+PLANNING_CACHE_SECONDS = 30 * 60
+
+LOCATION_NAME = os.getenv("LOCATION_NAME", "Sandy Hook, NJ")
+LOCATION_LATITUDE = float(os.getenv("LOCATION_LATITUDE", "40.467"))
+LOCATION_LONGITUDE = float(os.getenv("LOCATION_LONGITUDE", "-74.009"))
+NOAA_TIDE_STATION = os.getenv("NOAA_TIDE_STATION", "8531680")
+TIMEZONE_NAME = os.getenv("TIMEZONE_NAME", "America/New_York")
+
 READING_FIELDS = (
     "wind_mph_x100",
     "wind_dir_raw",
@@ -24,6 +35,7 @@ READING_FIELDS = (
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "dev-only-change-me")
+planning_cache = {"updated_at": None, "payload": None}
 
 
 def get_connection():
@@ -250,6 +262,193 @@ def age_seconds(reading):
     return round(time.time() - updated_at, 1)
 
 
+def planning_payload():
+    now = time.time()
+
+    if (
+        planning_cache["payload"] is not None
+        and planning_cache["updated_at"] is not None
+        and now - planning_cache["updated_at"] < PLANNING_CACHE_SECONDS
+    ):
+        return planning_cache["payload"]
+
+    payload = {
+        "source": "external",
+        "label": "Forecast and planning info",
+        "note": "This section uses outside planning data. It is separate from live uploaded station readings.",
+        "location": LOCATION_NAME,
+        "updated_at": now,
+        "forecast": {},
+        "sun": {},
+        "tides": [],
+        "error": None,
+    }
+
+    errors = []
+
+    try:
+        payload["forecast"] = fetch_forecast()
+    except Exception as exc:
+        errors.append("Forecast data: " + str(exc))
+
+    try:
+        payload["sun"] = fetch_sun_times()
+    except Exception as exc:
+        errors.append("Sun data: " + str(exc))
+
+    try:
+        payload["tides"] = fetch_tide_times()
+    except Exception as exc:
+        errors.append("Tide data: " + str(exc))
+
+    if errors:
+        payload["error"] = "; ".join(errors)
+
+    planning_cache["updated_at"] = now
+    planning_cache["payload"] = payload
+
+    return payload
+
+
+def fetch_forecast():
+    params = urlencode(
+        {
+            "latitude": LOCATION_LATITUDE,
+            "longitude": LOCATION_LONGITUDE,
+            "daily": "temperature_2m_max,precipitation_probability_max",
+            "temperature_unit": "fahrenheit",
+            "timezone": TIMEZONE_NAME,
+            "forecast_days": 1,
+        }
+    )
+
+    data = fetch_json("https://api.open-meteo.com/v1/forecast?" + params)
+    daily = data.get("daily", {})
+
+    return {
+        "source": "Open-Meteo forecast",
+        "daily_high_f": round_number(first_item(daily.get("temperature_2m_max"))),
+        "rain_chance_percent": round_number(
+            first_item(daily.get("precipitation_probability_max"))
+        ),
+    }
+
+
+def fetch_sun_times():
+    params = urlencode(
+        {
+            "latitude": LOCATION_LATITUDE,
+            "longitude": LOCATION_LONGITUDE,
+            "daily": "sunrise,sunset",
+            "timezone": TIMEZONE_NAME,
+            "forecast_days": 1,
+        }
+    )
+
+    data = fetch_json("https://api.open-meteo.com/v1/forecast?" + params)
+    daily = data.get("daily", {})
+    sunrise = first_item(daily.get("sunrise"))
+    sunset = first_item(daily.get("sunset"))
+
+    return {
+        "sunrise": format_open_meteo_time(sunrise),
+        "sunset": format_open_meteo_time(sunset),
+        "civil_twilight_end": estimate_civil_twilight_end(sunset),
+        "day_length_seconds": day_length_seconds(sunrise, sunset),
+    }
+
+
+def fetch_tide_times():
+    today = datetime.now()
+    tomorrow = today + timedelta(days=1)
+
+    params = urlencode(
+        {
+            "begin_date": today.strftime("%Y%m%d"),
+            "end_date": tomorrow.strftime("%Y%m%d"),
+            "station": NOAA_TIDE_STATION,
+            "product": "predictions",
+            "datum": "MLLW",
+            "time_zone": "lst_ldt",
+            "interval": "hilo",
+            "units": "english",
+            "application": "SailingWeatherStation",
+            "format": "json",
+        }
+    )
+
+    data = fetch_json(
+        "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?" + params
+    )
+
+    if data.get("error"):
+        raise ValueError(data["error"].get("message", "NOAA returned an error"))
+
+    tides = []
+    for item in data.get("predictions", [])[:8]:
+        tides.append(
+            {
+                "time": format_noaa_local_time(item.get("t")),
+                "type": "High" if item.get("type") == "H" else "Low",
+                "height_ft": item.get("v"),
+            }
+        )
+
+    return tides
+
+
+def fetch_json(url):
+    api_request = Request(url, headers={"User-Agent": "SailingWeatherStation/1.0"})
+
+    with urlopen(api_request, timeout=8) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def first_item(values):
+    if not values:
+        return None
+    return values[0]
+
+
+def round_number(value):
+    if value is None:
+        return None
+    return round(float(value))
+
+
+def format_open_meteo_time(value):
+    if not value:
+        return None
+
+    dt = datetime.fromisoformat(value)
+    return dt.strftime("%I:%M %p").lstrip("0")
+
+
+def estimate_civil_twilight_end(sunset_value):
+    if not sunset_value:
+        return None
+
+    twilight = datetime.fromisoformat(sunset_value) + timedelta(minutes=30)
+    return "About " + twilight.strftime("%I:%M %p").lstrip("0")
+
+
+def day_length_seconds(sunrise_value, sunset_value):
+    if not sunrise_value or not sunset_value:
+        return None
+
+    sunrise = datetime.fromisoformat(sunrise_value)
+    sunset = datetime.fromisoformat(sunset_value)
+    return int((sunset - sunrise).total_seconds())
+
+
+def format_noaa_local_time(value):
+    if not value:
+        return None
+
+    dt = datetime.strptime(value, "%Y-%m-%d %H:%M")
+    return dt.strftime("%b %d, %I:%M %p").replace(" 0", " ")
+
+
 def valid_upload_key():
     expected = os.getenv("UPLOAD_API_KEY")
     provided = request.headers.get("X-API-Key")
@@ -329,6 +528,12 @@ def status():
             "error": reading.get("error"),
         }
     )
+
+
+@app.get("/api/planning")
+@require_login
+def planning():
+    return jsonify(planning_payload())
 
 
 init_db()
